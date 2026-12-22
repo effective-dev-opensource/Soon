@@ -63,4 +63,4 @@ Soon is available under the MIT License. See `LICENSE`.
 
 ## Stars
 
-[![Star History Chart](https://api.star-history.com/svg?repos=maaatheeew%2Fsoon&type=Date)](https://star-history.com/#maaatheeew/soon&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=effective-dev-opensource%2FSoon&type=Date)](https://star-history.com/#effective-dev-opensource/Soon&Date)
