@@ -61,10 +61,6 @@ Soon reads events from Apple Calendar using the system EventKit permission promp
 
 Soon is available under the MIT License. See `LICENSE`.
 
-## Contributors
-
-[Matthew Avgul (@maaatheeew)](https://github.com/maaatheeew)
-
 ## Stars
 
 [![Star History Chart](https://api.star-history.com/svg?repos=effective-dev-opensource%2FSoon&type=Date)](https://star-history.com/#effective-dev-opensource/Soon&Date)
