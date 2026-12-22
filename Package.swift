@@ -22,7 +22,8 @@ let package = Package(
                 .linkedFramework("EventKit"),
                 .linkedFramework("SwiftUI")
             ]
-        )
+        ),
+        .testTarget(name: "CalendarMenuTests", dependencies: ["CalendarMenu"])
     ],
     swiftLanguageModes: [.v5]
 )

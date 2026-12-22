@@ -2,14 +2,13 @@ import EventKit
 import Foundation
 
 enum ConferenceURLResolver {
+    private static let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     static func resolve(from event: EKEvent) -> (url: URL, service: ConferenceService)? {
         let candidates = (links(in: event.notes) + links(in: event.location) + [event.url]).compactMap(\.self)
 
-        if let preferred = candidates.compactMap(resolveService(for:)).first(where: { $0.service != .generic }) {
-            return preferred
-        }
-
-        return candidates.compactMap(resolveService(for:)).first
+        let matches = candidates.compactMap(resolveService(for:))
+        return matches.first { $0.service != .generic } ?? matches.first
     }
 
     private static func links(in text: String?) -> [URL] {
@@ -18,31 +17,34 @@ enum ConferenceURLResolver {
         }
 
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
-        let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
 
         return detector?.matches(in: text, options: [], range: range).compactMap(\.url) ?? []
     }
 
-    private static func resolveService(for url: URL) -> (url: URL, service: ConferenceService)? {
-        let host = (url.host ?? "").lowercased()
+    static func resolveService(for url: URL) -> (url: URL, service: ConferenceService)? {
+        guard let scheme = url.scheme?.lowercased(), ["https", "http"].contains(scheme),
+              let host = url.host?.lowercased(), !host.isEmpty else { return nil }
+        func matches(_ domain: String) -> Bool {
+            host == domain || host.hasSuffix("." + domain)
+        }
         let absoluteString = url.absoluteString.lowercased()
 
-        if host.contains("telemost.360.yandex.ru") {
+        if matches("telemost.360.yandex.ru") {
             return (url, .telemost)
         }
-        if host.contains("zoom.us") {
+        if matches("zoom.us") {
             return (url, .zoom)
         }
-        if host.contains("meet.google.com") {
+        if matches("meet.google.com") {
             return (url, .googleMeet)
         }
-        if host.contains("teams.microsoft.com") {
+        if matches("teams.microsoft.com") {
             return (url, .microsoftTeams)
         }
-        if host.contains("facetime.apple.com") {
+        if matches("facetime.apple.com") {
             return (url, .faceTime)
         }
-        if host.contains("webex.com") {
+        if matches("webex.com") {
             return (url, .webex)
         }
         if absoluteString.contains("join") || absoluteString.contains("meeting") || absoluteString.contains("conference") {

@@ -4,7 +4,7 @@ set -euo pipefail
 MODE="${1:-run}"
 APP_NAME="Soon"
 BUNDLE_ID="dev.codex.CalDot"
-APP_VERSION="${APP_VERSION:-1.5}"
+APP_VERSION="${APP_VERSION:-1.6}"
 APP_BUILD_NUMBER="${APP_BUILD_NUMBER:-1}"
 MIN_SYSTEM_VERSION="26.0"
 
@@ -20,12 +20,12 @@ ICON_SOURCE="$ROOT_DIR/Assets/Soon.icon"
 ICON_FILE="$APP_RESOURCES/Soon.icns"
 ICON_BUILD_DIR="$DIST_DIR/icon-build"
 
-for PROCESS_NAME in "$APP_NAME" "CalDot" "CalendarMenu"; do
-  pkill -x "$PROCESS_NAME" >/dev/null 2>&1 || true
-done
-
-swift build
-BUILD_BINARY="$(swift build --show-bin-path)/$APP_NAME"
+BUILD_ARGS=(-c debug)
+if [[ "$MODE" == "--package-only" || "$MODE" == "package" ]]; then
+  BUILD_ARGS=(-c release --arch arm64 --arch x86_64)
+fi
+swift build "${BUILD_ARGS[@]}"
+BUILD_BINARY="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)/$APP_NAME"
 
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_MACOS" "$APP_RESOURCES"
@@ -75,6 +75,9 @@ build_icon
 codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null
 
 open_app() {
+  for PROCESS_NAME in "$APP_NAME" "CalDot" "CalendarMenu"; do
+    pkill -x "$PROCESS_NAME" >/dev/null 2>&1 || true
+  done
   /usr/bin/open -n "$APP_BUNDLE"
 }
 
@@ -86,6 +89,7 @@ case "$MODE" in
     open_app
     ;;
   --debug|debug)
+    pkill -x "$APP_NAME" >/dev/null 2>&1 || true
     lldb -- "$APP_BINARY"
     ;;
   --logs|logs)

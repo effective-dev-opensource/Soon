@@ -12,8 +12,12 @@ struct NativeMenuContentView: View {
             Button("Apple Calendar", action: store.openCalendarApp)
                 .keyboardShortcut("1", modifiers: .command)
 
-            Button("Calendar Access...", action: store.openCalendarPrivacySettings)
-                .keyboardShortcut(",", modifiers: .command)
+            Menu("Settings") {
+                Toggle("One-minute reminders", isOn: $store.remindersEnabled)
+                Divider()
+                Button("Calendar Access...", action: store.openCalendarPrivacySettings)
+                    .keyboardShortcut(",", modifiers: .command)
+            }
 
             Divider()
 
@@ -47,17 +51,16 @@ struct NativeMenuContentView: View {
             Text("No events today or tomorrow")
 
             if let nextEvent = store.nextEvent {
-                Text("Next: \(displayTitle(for: nextEvent)) \(store.relativeStartText(for: nextEvent, compact: true))")
-                    .lineLimit(2)
+                let countdown = store.relativeStartText(for: nextEvent, compact: true)
+                let row = MenuText.row(title: nextEvent.displayTitle, location: nextEvent.location,
+                                            prefix: "Next: ", suffix: " · " + countdown)
+                Text(row.attributedTitle)
             }
         }
 
-        if let currentEvent = store.panelCurrentEvents.first {
-            Text(store.endingText(for: currentEvent))
-
-            ForEach(store.panelCurrentEvents) { event in
-                eventMenuItems(for: event, showsDetails: true)
-            }
+        ForEach(store.panelCurrentEvents) { event in
+            Text(store.endingText(for: event))
+            eventMenuItems(for: event, showsDetails: true)
         }
 
         if !store.panelUpcomingTodayEvents.isEmpty {
@@ -87,7 +90,7 @@ struct NativeMenuContentView: View {
 
     @ViewBuilder
     private func eventMenuItems(for event: CalendarEvent, showsDetails: Bool) -> some View {
-        Button(eventTitle(for: event), action: { store.openEventInCalendar(event) })
+        eventButton(event, prefix: timeText(for: event) + " · ")
 
         if showsDetails, let conferenceService = event.conferenceService {
             Button(conferenceService.joinTitle, action: { store.joinVideoMeeting(event) })
@@ -95,12 +98,17 @@ struct NativeMenuContentView: View {
     }
 
     private func allDayEventMenuItem(for event: CalendarEvent) -> some View {
-        Button(twoLineMenuTitle(displayTitle(for: event)), action: { store.openEventInCalendar(event) })
+        let prefix = Calendar.current.isDateInTomorrow(event.startDate) ? "Tomorrow · " : ""
+        return eventButton(event, prefix: prefix)
     }
 
-    private func eventTitle(for event: CalendarEvent) -> String {
-        let value = "\(timeText(for: event)) · \(displayTitle(for: event))"
-        return twoLineMenuTitle(value)
+    private func eventButton(_ event: CalendarEvent, prefix: String) -> some View {
+        let row = MenuText.row(title: event.displayTitle, location: event.location, prefix: prefix)
+        return Button {
+            store.openEventInCalendar(event)
+        } label: {
+            Text(row.attributedTitle)
+        }
     }
 
     private func timeText(for event: CalendarEvent) -> String {
@@ -115,42 +123,5 @@ struct NativeMenuContentView: View {
         }
 
         return "\(DateFormatters.dayHeader.string(from: event.startDate)) \(time)"
-    }
-
-    private func displayTitle(for event: CalendarEvent) -> String {
-        guard let locationText = locationText(for: event) else {
-            return event.displayTitle
-        }
-
-        return "\(event.displayTitle) (\(locationText))"
-    }
-
-    private func locationText(for event: CalendarEvent) -> String? {
-        guard let location = event.location?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !location.isEmpty else {
-            return nil
-        }
-
-        return location
-    }
-
-    private func twoLineMenuTitle(_ value: String) -> String {
-        let firstLineLimit = 44
-        let secondLineLimit = 56
-
-        guard value.count > firstLineLimit else {
-            return value
-        }
-
-        let firstBreak = value[..<value.index(value.startIndex, offsetBy: firstLineLimit)]
-            .lastIndex(of: " ") ?? value.index(value.startIndex, offsetBy: firstLineLimit)
-        let firstLine = value[..<firstBreak].trimmingCharacters(in: .whitespaces)
-        var secondLine = value[firstBreak...].trimmingCharacters(in: .whitespaces)
-
-        if secondLine.count > secondLineLimit {
-            secondLine = "\(secondLine.prefix(secondLineLimit - 1))..."
-        }
-
-        return "\(firstLine)\n\(secondLine)"
     }
 }

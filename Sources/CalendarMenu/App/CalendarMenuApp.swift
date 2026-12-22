@@ -18,7 +18,13 @@ struct CalendarMenuApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var demo: ReminderController?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        if ReminderController.isDemo {
+            demo = ReminderController()
+            demo?.runDemo()
+        }
     }
 }

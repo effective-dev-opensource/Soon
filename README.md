@@ -5,27 +5,41 @@
     </td>
     <td valign="middle">
       <h1>Soon</h1>
-      <p>Soon is a tiny native macOS menu bar app for Apple Calendar. It shows your next event with a live countdown, keeps today and tomorrow one click away, and opens Apple Calendar when you need the full schedule.</p>
+      <p>See your next Apple Calendar event in the Mac menu bar. Check today and tomorrow at a glance, or join a call when the one-minute reminder appears.</p>
     </td>
   </tr>
 </table>
 
-![Soon screenshot](docs/demo/Soon-screenshot.png)
+[Download Soon for macOS](https://github.com/effective-dev-opensource/Soon/releases/latest/download/Soon.dmg) · [Release notes](RELEASE_NOTES.md)
 
-## Highlights
+## Your day in the menu bar
 
-- Native macOS menu bar app
-- Apple Calendar integration through EventKit
-- Live countdown for the next event
-- System pull-down menu with today's and tomorrow's events
-- Quick action to open Apple Calendar
-- Fast refresh from Calendar change notifications plus a 5-second fallback check
-- Adaptive source icon included as an Icon Composer `.icon` document
+Soon shows how long you have until your next meeting. Once it starts, the countdown shows how much time is left. Open the menu to see meeting rooms, video links and all-day events.
+
+<p align="center">
+  <img src="docs/demo/Soon-screenshot.png" width="100%" alt="Soon menu with today's mobile design review, a Zoom link and tomorrow’s schedule">
+</p>
+
+## One-minute reminders
+
+A minute before a timed event, Soon shows a reminder at the top of your screen. Click anywhere outside the buttons to keep working in the app underneath.
+
+<p>
+  <img src="docs/demo/Soon-Zoom.png" width="100%" alt="Mobile design review with Join Zoom and Cancel">
+</p>
+
+<p>
+  <img src="docs/demo/Soon-Okay.png" width="100%" alt="Lunch with Alex without a video link, with an Okay button">
+</p>
+
+**Join** opens the meeting link. **Cancel** dismisses the reminder. If the event has no video link, choose **Okay**. Dismissing a reminder never changes the calendar event.
+
+Turn reminders on or off in **Settings → One-minute reminders**. Your choice is saved, and the menu bar countdown works either way.
 
 ## Requirements
 
 - macOS 26 or newer
-- Xcode 26 or newer, or a recent Swift 6-compatible toolchain
+- Apple silicon or Intel
 
 ## Install
 
@@ -33,9 +47,15 @@ Download `Soon.dmg` from the latest GitHub Release, open it, and drag `Soon.app`
 
 ## Run Locally
 
+Use Xcode 26 or newer with the Swift toolchain.
+
 ```bash
 ./script/build_and_run.sh
 ```
+
+## Preview the reminder
+
+Run `swift run Soon --demo-reminder` to show a sample meeting without accessing your calendar. Add `--no-link` to preview a meeting without a conference link. Any button closes the demo without opening a link. The demo exits automatically when the sample meeting starts.
 
 ## Build A DMG
 
@@ -43,7 +63,7 @@ Download `Soon.dmg` from the latest GitHub Release, open it, and drag `Soon.app`
 ./script/package_dmg.sh
 ```
 
-This creates `dist/Soon-1.5.dmg` and `dist/Soon.dmg`.
+This creates `dist/Soon-1.6.dmg` and `dist/Soon.dmg`.
 
 ## Repository Layout
 

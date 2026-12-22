@@ -3,17 +3,36 @@ import Combine
 import EventKit
 
 final class CalendarStore: ObservableObject {
-    @Published private(set) var events: [CalendarEvent] = []
+    @Published private(set) var events: [CalendarEvent] = [] {
+        didSet { updateReminders() }
+    }
+
+    @Published var remindersEnabled = UserDefaults.standard.object(forKey: PreferenceKeys.remindersEnabled) as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(remindersEnabled, forKey: PreferenceKeys.remindersEnabled)
+            updateReminders()
+        }
+    }
+
+    private func updateReminders() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.reminders.update(self.remindersEnabled ? self.events : [])
+        }
+    }
+
     @Published private(set) var authorizationStatus: CalendarAuthorizationStatus = .unknown
     @Published private(set) var lastRefreshDate: Date?
     @Published private(set) var lastErrorMessage: String?
 
-    private let eventStore = EKEventStore()
+    private lazy var eventStore = EKEventStore()
+    @MainActor private lazy var reminders = ReminderController()
     private var refreshTimer: Timer?
     private var changeObserver: NSObjectProtocol?
     private var debounceWorkItem: DispatchWorkItem?
 
     init() {
+        guard !ReminderController.isDemo else { return }
         UserDefaults.standard.register(defaults: [
             PreferenceKeys.lookaheadDays: 30,
             PreferenceKeys.includeAllDayEvents: true
@@ -102,7 +121,8 @@ final class CalendarStore: ObservableObject {
             guard let statusBarEvent else {
                 return "No events"
             }
-            return "\(trimmedForMenu(statusBarEvent.displayTitle)) · \(menuBarRelativeText(for: statusBarEvent))"
+            return MenuText.status(title: statusBarEvent.displayTitle,
+                                   countdown: menuBarRelativeText(for: statusBarEvent))
         case .needsPermission:
             return "Calendar access"
         case .denied:
@@ -113,6 +133,7 @@ final class CalendarStore: ObservableObject {
     }
 
     func requestCalendarAccessIfNeeded() {
+        guard !ReminderController.isDemo else { return }
         updateAuthorizationStatus()
 
         switch EKEventStore.authorizationStatus(for: .event) {
@@ -155,11 +176,11 @@ final class CalendarStore: ObservableObject {
 
         let mappedEvents = eventStore.events(matching: predicate)
             .filter { event in
-                event.endDate > now && (includeAllDay || !event.isAllDay)
+                event.status != .canceled && event.endDate > now && (includeAllDay || !event.isAllDay)
             }
             .sorted { lhs, rhs in
                 if lhs.startDate == rhs.startDate {
-                    return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
+                    return (lhs.title ?? "").localizedCaseInsensitiveCompare(rhs.title ?? "") == .orderedAscending
                 }
                 return lhs.startDate < rhs.startDate
             }
@@ -171,7 +192,24 @@ final class CalendarStore: ObservableObject {
     }
 
     func openCalendarApp() {
-        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Calendar.app"))
+        // Let the tracking menu dismiss before transferring focus to Calendar.
+        DispatchQueue.main.async {
+            let workspace = NSWorkspace.shared
+            let url = workspace.urlForApplication(withBundleIdentifier: "com.apple.iCal")
+                ?? URL(fileURLWithPath: "/System/Applications/Calendar.app")
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = true
+            workspace.openApplication(at: url, configuration: configuration) { app, error in
+                DispatchQueue.main.async {
+                    guard let app else {
+                        if let error { NSApp.presentError(error) }
+                        return
+                    }
+                    if app.isHidden { app.unhide() }
+                    if !app.isActive { app.activate(options: [.activateAllWindows]) }
+                }
+            }
+        }
     }
 
     func openEventInCalendar(_ event: CalendarEvent) {
@@ -204,10 +242,15 @@ final class CalendarStore: ObservableObject {
             return "now"
         }
 
-        let interval = max(0, Int(event.startDate.timeIntervalSince(now)))
+        return Self.countdown(seconds: event.startDate.timeIntervalSince(now), compact: compact)
+    }
+
+    static func countdown(seconds: TimeInterval, compact: Bool) -> String {
+        let interval = max(1, Int(ceil(seconds / 60))) * 60
         let days = interval / 86_400
         let hours = (interval % 86_400) / 3_600
-        let minutes = max(1, (interval % 3_600) / 60)
+        let minutes = (interval % 3_600) / 60
+        if hours > 0 && days == 0 && minutes == 0 { return "in \(hours) h" }
 
         if compact {
             if days > 0 {
@@ -302,15 +345,6 @@ final class CalendarStore: ObservableObject {
         refreshTimer?.tolerance = 1
     }
 
-    private func trimmedForMenu(_ title: String) -> String {
-        let maxLength = 28
-        guard title.count > maxLength else {
-            return title
-        }
-
-        let prefix = title.prefix(maxLength - 1)
-        return "\(prefix)..."
-    }
 }
 
 enum CalendarAuthorizationStatus {
@@ -321,6 +355,7 @@ enum CalendarAuthorizationStatus {
 }
 
 enum PreferenceKeys {
+    static let remindersEnabled = "remindersEnabled"
     static let lookaheadDays = "lookaheadDays"
     static let includeAllDayEvents = "includeAllDayEvents"
 }
@@ -330,7 +365,7 @@ private extension CalendarEvent {
         let conference = ConferenceURLResolver.resolve(from: event)
 
         self.init(
-            id: event.eventIdentifier ?? "\(event.startDate.timeIntervalSince1970)-\(event.title ?? "")",
+            id: "\(event.eventIdentifier ?? event.calendarItemIdentifier)-\(event.startDate.timeIntervalSince1970)",
             title: event.title ?? "",
             startDate: event.startDate,
             endDate: event.endDate,
