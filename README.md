@@ -25,11 +25,11 @@ Soon shows how long you have until your next meeting. Once it starts, the countd
 A minute before a timed event, Soon shows a reminder at the top of your screen. Click anywhere outside the buttons to keep working in the app underneath.
 
 <p>
-  <img src="docs/demo/Soon-Zoom.png" width="100%" alt="Mobile design review with Join Zoom and Cancel">
+  <img src="docs/demo/Soon-Zoom.gif" width="100%" alt="Mobile design review with Join Zoom and Cancel">
 </p>
 
 <p>
-  <img src="docs/demo/Soon-Okay.png" width="100%" alt="Lunch with Alex without a video link, with an Okay button">
+  <img src="docs/demo/Soon-Okay.gif" width="100%" alt="Lunch with Alex without a video link, with an Okay button">
 </p>
 
 **Join** opens the meeting link. **Cancel** dismisses the reminder. If the event has no video link, choose **Okay**. Dismissing a reminder never changes the calendar event.
