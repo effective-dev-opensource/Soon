@@ -17,7 +17,7 @@
 Soon shows how long you have until your next meeting. Once it starts, the countdown shows how much time is left. Open the menu to see meeting rooms, video links and all-day events.
 
 <p align="center">
-  <img src="docs/demo/Soon-screenshot.png" width="100%" alt="Soon menu with Marketing Sync in Moon, a Zoom link and tomorrow’s schedule">
+  <img src="docs/demo/marketing-schedule.png" width="100%" alt="Soon menu with Marketing Sync in Moon, a Zoom link and tomorrow’s schedule">
 </p>
 
 ## One-minute reminders
@@ -25,11 +25,11 @@ Soon shows how long you have until your next meeting. Once it starts, the countd
 A minute before a timed event, Soon shows a reminder at the top of your screen. Click anywhere outside the buttons to keep working in the app underneath.
 
 <p>
-  <img src="docs/demo/Soon-Zoom.gif" width="100%" alt="Marketing Sync in Moon with Join Zoom and Cancel">
+  <img src="docs/demo/marketing-sync-moon.gif" width="100%" alt="Marketing Sync in Moon with Join Zoom and Cancel">
 </p>
 
 <p>
-  <img src="docs/demo/Soon-Okay.gif" width="100%" alt="Coffee with Kate at Skuratov Agrarka with an Okay button">
+  <img src="docs/demo/coffee-with-kate-skuratov.gif" width="100%" alt="Coffee with Kate at Skuratov Agrarka with an Okay button">
 </p>
 
 **Join** opens the meeting link. **Cancel** dismisses the reminder. If the event has no video link, choose **Okay**. Dismissing a reminder never changes the calendar event.
